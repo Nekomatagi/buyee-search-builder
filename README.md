@@ -43,3 +43,11 @@ The first time, Windows may show *Windows protected your PC*. Click **More info 
 ## Status
 
 Personal proof of concept. The DeepL key is built into the released app, so anyone who downloads it can extract the key. See [Architecture → Security](docs/ARCHITECTURE.md#security).
+
+## License
+
+Copyright 2026 Nekomatagi.
+
+Free for personal and other noncommercial use under the PolyForm Noncommercial License 1.0.0 (see [LICENSE](LICENSE)).
+Business or other commercial use needs a separate license: open a GitHub issue titled "Commercial license".
+Third-party parts keep their own licenses (see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.5 — 2026-12-02
+
+- License: PolyForm Noncommercial 1.0.0 (free for noncommercial use). Third-party notices added.
+
 ## 0.4.4 — 2026-11-26
 
 Updates that always arrive.
