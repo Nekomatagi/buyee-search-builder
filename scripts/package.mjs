@@ -3,9 +3,10 @@
 //   site/update.json + site/resources.neu -> served by GitHub Pages for self-update
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const cfg = JSON.parse(fs.readFileSync(path.join(root, "neutralino.config.json"), "utf8"));
 const dist = path.join(root, "dist", cfg.cli.binaryName);
 const pagesBase = (process.env.PAGES_BASE || "").replace(/\/$/, "");
@@ -26,7 +27,28 @@ fs.writeFileSync(path.join(stage, "README.txt"),
   "so you can copy this whole folder to a USB stick or another PC.\r\n" +
   "First run: if Windows shows 'Windows protected your PC', click More info > Run anyway.\r\n");
 
-execFileSync("zip", ["-r", "-q", path.join(out, "BuyeeSearch-win-x64.zip"), "BuyeeSearch"], { cwd: out });
+for (const file of ["LICENSE", "THIRD-PARTY-NOTICES.md"]) {
+  fs.copyFileSync(path.join(root, file), path.join(stage, file));
+}
+
+const licenses = path.join(stage, "licenses");
+fs.mkdirSync(licenses);
+for (const [source, destination] of [
+  ["@neutralinojs/lib/LICENSE", "neutralinojs-lib-LICENSE"],
+  ["kuroshiro/LICENSE", "kuroshiro-LICENSE"],
+  ["kuroshiro-analyzer-kuromoji/LICENSE", "kuroshiro-analyzer-kuromoji-LICENSE"],
+  ["kuromoji/LICENSE-2.0.txt", "kuromoji-LICENSE-2.0.txt"],
+  ["kuromoji/NOTICE.md", "kuromoji-NOTICE.md"]
+]) {
+  fs.copyFileSync(path.join(root, "node_modules", source), path.join(licenses, destination));
+}
+
+const releaseZip = path.join(out, "BuyeeSearch-win-x64.zip");
+try {
+  execFileSync("zip", ["-r", "-q", releaseZip, "BuyeeSearch"], { cwd: out });
+} catch {
+  execFileSync("tar", ["-a", "-c", "-f", releaseZip, "BuyeeSearch"], { cwd: out });
+}
 
 fs.copyFileSync(path.join(dist, "resources.neu"), path.join(site, "resources.neu"));
 // Also attached to the GitHub Release: the app's second update source.
