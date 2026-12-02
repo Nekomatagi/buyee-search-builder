@@ -70,6 +70,26 @@ export const BUYEE_OPTIONS = [
   { param: "buynow", en: "Buy It Now items only" }
 ];
 
+// Buyee's seller filter (read from buyee.jp, Dec 2026): Seller -> Individual seller ->
+// "JDirectItems Auction" or "JDirectItems Fleamarket". No shops in either.
+export const BUYEE_SELLERS = [
+  { id: "auction", en: "Individual sellers · Auctions" },
+  { id: "fleamarket", en: "Individual sellers · Flea market" }
+];
+
+// "Used only" chip: on when all five used grades are on.
+export function isAllUsed(conditions = []) {
+  return USED_STATUSES.every((s) => conditions.includes(s));
+}
+
+// Turns all five used grades on, or all off. "Unused item" is left alone.
+export function toggleUsed(conditions = []) {
+  const set = new Set(conditions);
+  const on = isAllUsed(conditions);
+  for (const s of USED_STATUSES) on ? set.delete(s) : set.add(s);
+  return BUYEE_CONDITIONS.map((c) => c.id).filter((id) => set.has(id));
+}
+
 // Buyee's "sort" dropdown (read from buyee.jp, Nov 2026). Note Buyee's bid
 // sort is inverted: "High to Low" is order=a.
 export const BUYEE_SORTS = [
@@ -93,7 +113,7 @@ const PRICE_PARAMS = {
   buyoutMax: "aucmax_bidorbuy_price"
 };
 
-// filters = { conditions: ["1","3"], options: ["new"], prices: { currentMin: 1000 } } (prices in yen)
+// filters = { conditions: ["1","3"], options: ["new"], seller: "auction", prices: { currentMin: 1000 } } (prices in yen)
 export function buyeeUrl(query, filters = {}) {
   const p = new URLSearchParams();
   const prices = filters.prices || {};
@@ -105,6 +125,7 @@ export function buyeeUrl(query, filters = {}) {
   for (const o of filters.options || []) if (allowed.has(o)) p.set(o, "1");
   const conds = (filters.conditions || []).filter((c) => BUYEE_CONDITIONS.some((x) => x.id === c));
   if (conds.length) p.set("item_status", conds.join(","));
+  if (BUYEE_SELLERS.some((s) => s.id === filters.seller)) p.set("item_type", filters.seller);
   const so = BUYEE_SORTS.find((x) => x.id === filters.sort);
   if (so) { p.set("sort", so.sort); if (so.order) p.set("order", so.order); }
   p.set("translationType", "98"); // search the Japanese as typed, no auto-translate
