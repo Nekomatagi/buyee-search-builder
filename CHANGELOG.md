@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.7 — 2026-12-02
+
+Updates reach you right away.
+
+- When a new version is published, every open copy of the app asks to update within about a minute (it was up to 30 minutes), and comes to the front once so you see it. It asks once per version; after *Later*, the green arrow waits.
+- The quick check reads only the small update file on GitHub Pages and skips its 10-minute cache. The full check of both update sources still runs every 30 minutes.
+
 ## 0.4.6 — 2026-12-02
 
 Bargain hunting in two taps.

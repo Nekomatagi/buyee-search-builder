@@ -1,14 +1,14 @@
 import {
   hasJapanese, isUntranslated, buildQuery, buyeeUrl, isFilterToken, conditionsFor, migrateWords, WORDS_REV, lookupWord, rememberWord,
   addItem, removeItem, seedWords, BUYEE_CONDITIONS, BUYEE_OPTIONS, BUYEE_SELLERS, isAllUsed, toggleUsed, BUYEE_SORTS, DEFAULT_SORT,
-  CURRENCIES, DEFAULT_CURRENCY, toJpy, nextTheme, THEMES
+  CURRENCIES, DEFAULT_CURRENCY, toJpy, nextTheme, THEMES, QUICK_CHECK_MS, FULL_CHECK_MS
 } from "./core.js";
 import { romaji, initRomaji } from "./romaji.js";
 import { ASEAN, JAPAN, flagSvg, findCountry } from "./flags.js";
 import {
   isDesktop, initPlatform, appVersion, load, save, translateWithDeepL,
   hasDeepLKey, copyText, openUrl, checkForUpdate, installUpdate, setAlwaysOnTop, translateToEnglish,
-  isWindows, currentExePath, getStartupPath, setStartup
+  isWindows, currentExePath, getStartupPath, setStartup, bringToFront
 } from "./platform.js";
 
 const $ = (id) => document.getElementById(id);
@@ -552,14 +552,19 @@ async function main() {
     flash("Updating…");
     try { await installUpdate(net.update); } catch { flash("Update failed. Try again later."); }
   }
-  async function checkUpdates({ manual = false } = {}) {
+  async function checkUpdates({ manual = false, quick = false } = {}) {
     if (manual) flash("Checking for updates…");
-    const m = await checkForUpdate();
+    const m = await checkForUpdate({ quick });
+    if (quick && !m) return;
     net.update = m;
     renderNet();
     if (!m) { if (manual) flash(`You're on the latest version (${appVersion()}).`); return; }
     // Found a new version: ask right away the first time, then the arrow waits.
-    if (manual || offered !== m.version) { offered = m.version; offerUpdate(); }
+    if (manual || offered !== m.version) {
+      offered = m.version;
+      if (!manual) await bringToFront();
+      offerUpdate();
+    }
   }
 
   $("net").addEventListener("click", async () => {
@@ -568,7 +573,8 @@ async function main() {
   });
 
   checkUpdates();
-  setInterval(checkUpdates, 30 * 60 * 1000);
+  setInterval(() => checkUpdates(), FULL_CHECK_MS);
+  setInterval(() => checkUpdates({ quick: true }), QUICK_CHECK_MS);
 }
 
 main().catch((e) => {

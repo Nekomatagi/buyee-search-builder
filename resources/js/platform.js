@@ -4,7 +4,7 @@
 
 import {
   curlCommand, deeplBody, deeplBackBody, parseCurlOutput, cleanTranslation, searchClean, isNewer,
-  releaseUpdate, pickUpdate, resourceSwapCommands,
+  releaseUpdate, pickUpdate, resourceSwapCommands, freshUrl,
   exePathFrom, regAddCommand, regDeleteCommand, regQueryCommand, parseRegQuery
 } from "./core.js";
 
@@ -121,12 +121,12 @@ export function openUrl(url) {
 // ---- self-update from GitHub Releases
 // Asks both update sources at once and returns the newest version found:
 // { version, source: "pages" | "release", resourcesURL } or null.
-export async function checkForUpdate() {
+export async function checkForUpdate({ quick = false } = {}) {
   if (!isDesktop) return null;
   const pagesUrl = globalVar("UPDATE_URL"), releasesUrl = globalVar("RELEASES_URL");
   const fromPages = async () => {
     if (!pagesUrl) return null;
-    const m = await Neutralino.updater.checkForUpdates(pagesUrl);
+    const m = await Neutralino.updater.checkForUpdates(freshUrl(pagesUrl));
     return m ? { version: m.version, resourcesURL: m.resourcesURL, source: "pages" } : null;
   };
   const fromRelease = async () => {
@@ -134,8 +134,16 @@ export async function checkForUpdate() {
     const r = await fetch(releasesUrl, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
     return r.ok ? releaseUpdate(await r.json()) : null;
   };
-  const found = await Promise.allSettled([fromPages(), fromRelease()]);
+  const found = await Promise.allSettled(quick ? [fromPages()] : [fromPages(), fromRelease()]);
   return pickUpdate(appVersion(), found.map((f) => (f.status === "fulfilled" ? f.value : null)));
+}
+
+// Show the window and bring it to the front once (used when a new version arrives).
+export async function bringToFront() {
+  if (!isDesktop) return;
+  for (const f of ["unminimize", "show", "focus"]) {
+    try { await Neutralino.window[f](); } catch { /* not available: the dialog still shows */ }
+  }
 }
 
 export async function installUpdate(update) {
