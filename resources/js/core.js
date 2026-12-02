@@ -378,6 +378,40 @@ export function addItem(list, en, ja) {
   return [...rest, { en: label, ja: j }];
 }
 
+// A preset keeps the whole search (0.4.9): the words, the three dropdowns and the Buyee filters.
+// Presets saved before 0.4.9 have words only and still work.
+export function addPreset(list, en, ja, search) {
+  const e = String(en || "").trim(), j = String(ja || "").trim();
+  if (!j) return list;
+  const rest = list.filter((x) => x.ja !== j);
+  const item = { en: e || j, ja: j };
+  if (search) item.search = cleanSearch(search);
+  return [...rest, item];
+}
+
+export function cleanSearch(s = {}) {
+  const b = s.buyee || {};
+  const prices = {};
+  for (const [k, v] of Object.entries(b.prices || {})) if (Number(v) > 0) prices[k] = String(v);
+  return {
+    cond: String(s.cond || ""), fmt: String(s.fmt || ""), ext: String(s.ext || ""),
+    buyee: {
+      conditions: [...(b.conditions || [])], options: [...(b.options || [])], seller: String(b.seller || ""),
+      currency: b.currency || DEFAULT_CURRENCY, sort: b.sort || DEFAULT_SORT, prices
+    }
+  };
+}
+
+// The search to bring back when a preset chip is clicked, or null for a words-only preset.
+export function presetSearch(p) {
+  return p && p.search ? cleanSearch(p.search) : null;
+}
+
+// Enter that only confirms Japanese typing (IME) must not open Buyee.
+export function isPlainEnter(e) {
+  return e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+}
+
 export function removeItem(list, ja) {
   return list.filter((x) => x.ja !== ja);
 }
