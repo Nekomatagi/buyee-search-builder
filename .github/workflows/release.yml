@@ -131,7 +131,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq nsis
           VERSION="${{ needs.test.outputs.version }}"
-          makensis -V2 -DVERSION="$VERSION" -DSRC="$PWD/release/BuyeeSearch" -DOUT="$PWD/release/BuyeeSearch-Setup-$VERSION.exe" scripts/installer.nsi
+          makensis -V2 -DVERSION="$VERSION" -DSRC="$PWD/release/BuyeeSearch" -DICON="$PWD/scripts/app.ico" -DOUT="$PWD/release/BuyeeSearch-Setup-$VERSION.exe" scripts/installer.nsi
           ls -l release
 
       - name: Publish GitHub Release
