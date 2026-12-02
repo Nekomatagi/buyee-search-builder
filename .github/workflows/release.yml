@@ -52,6 +52,21 @@ jobs:
             echo "Version $VERSION already released (or not on main): tests only."
           fi
 
+  installer:
+    # Every push and pull request: check the installer script builds (with stand-in files), so a broken
+    # installer shows red before merge instead of breaking the release (0.4.8).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build a test installer
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          mkdir -p /tmp/stage/licenses && cd /tmp/stage
+          echo stand-in > BuyeeSearch.exe && echo stand-in > resources.neu && echo stand-in > README.txt && echo x > licenses/x.txt
+          cd "$GITHUB_WORKSPACE"
+          makensis -V2 -DVERSION=0.0.0 -DSRC=/tmp/stage -DICON="$PWD/scripts/app.ico" -DOUT=/tmp/Setup-test.exe scripts/installer.nsi
+          ls -l /tmp/Setup-test.exe
+
   translation:
     # Runs your translation test list through DeepL and shows the score on the run's Summary page.
     needs: test
@@ -68,7 +83,7 @@ jobs:
         run: node scripts/translation-check.mjs
 
   release:
-    needs: [test, translation]
+    needs: [test, translation, installer]
     if: needs.test.outputs.release == 'true'
     runs-on: ubuntu-latest
     # Two releases merged close together must not deploy Pages at the same time.
