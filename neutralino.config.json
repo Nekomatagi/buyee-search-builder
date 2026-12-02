@@ -26,7 +26,10 @@
     "clipboard.writeText",
     "filesystem.writeBinaryFile",
     "window.setAlwaysOnTop",
-    "window.setTitle"
+    "window.setTitle",
+    "window.show",
+    "window.focus",
+    "window.unminimize"
   ],
   "globalVariables": {
     "DEEPL_KEY": "",

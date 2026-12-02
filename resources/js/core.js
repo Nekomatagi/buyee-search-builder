@@ -302,6 +302,16 @@ export function cleanTranslation(text) {
   return String(text || "").replace(/[。．.、,]+$/u, "").trim();
 }
 
+// Update checks: a quick look at the small Pages feed every minute (no GitHub API limits),
+// and a full check of both sources every 30 minutes.
+export const QUICK_CHECK_MS = 60 * 1000;
+export const FULL_CHECK_MS = 30 * 60 * 1000;
+
+// GitHub Pages' cache can keep an old update.json for up to 10 minutes; a new query string skips it.
+export function freshUrl(url, t = Date.now()) {
+  return url + (url.includes("?") ? "&" : "?") + "t=" + t;
+}
+
 // "1.10.0" > "1.9.3"
 export function isNewer(remote, local) {
   const a = String(remote || "0").replace(/^v/, "").split(".").map(Number);

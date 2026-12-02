@@ -271,3 +271,10 @@ test("Used only chip toggles all five used grades, never Unused item", () => {
   assert.equal(c.isAllUsed(["3", "4", "5", "6"]), false);
   assert.equal(c.isAllUsed(), false);
 });
+
+test("quick update checks skip the Pages cache", () => {
+  assert.equal(c.freshUrl("https://x.github.io/a/update.json", 123), "https://x.github.io/a/update.json?t=123");
+  assert.equal(c.freshUrl("https://x/u.json?v=1", 5), "https://x/u.json?v=1&t=5");
+  assert.equal(c.QUICK_CHECK_MS, 60000);
+  assert.equal(c.FULL_CHECK_MS, 1800000);
+});
