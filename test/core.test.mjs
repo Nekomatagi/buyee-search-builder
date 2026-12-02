@@ -248,3 +248,26 @@ test("resourceSwapCommands downloads first, then swaps", () => {
   assert.equal(dl, 'curl.exe -sSL --fail --max-time 180 -o "C:\\Apps\\Buyee\\resources.neu.download" "https://x/resources.neu"');
   assert.equal(mv, 'cmd /c move /Y "C:\\Apps\\Buyee\\resources.neu.download" "C:\\Apps\\Buyee\\resources.neu"');
 });
+
+test("Seller filter: individual-seller auctions or flea market", () => {
+  const type = (seller) => new URL(c.buyeeUrl("x", { seller })).searchParams.get("item_type");
+  assert.equal(type("auction"), "auction");
+  assert.equal(type("fleamarket"), "fleamarket");
+  assert.equal(type("store"), null);
+  assert.equal(type(""), null);
+  assert.equal(type(undefined), null);
+  const q = new URL(c.buyeeUrl("ゲームボーイアドバンスSP", { conditions: c.toggleUsed([]), seller: "auction", sort: "bids-desc" })).searchParams;
+  assert.equal(q.get("item_status"), "3,4,5,6,7");
+  assert.equal(q.get("item_type"), "auction");
+  assert.equal(q.get("sort"), "bids");
+  assert.equal(q.get("order"), "a");
+});
+
+test("Used only chip toggles all five used grades, never Unused item", () => {
+  assert.deepEqual(c.toggleUsed([]), ["3", "4", "5", "6", "7"]);
+  assert.deepEqual(c.toggleUsed(["1", "3", "4", "5", "6", "7"]), ["1"]);
+  assert.deepEqual(c.toggleUsed(["5", "1"]), ["1", "3", "4", "5", "6", "7"]);
+  assert.equal(c.isAllUsed(["7", "6", "5", "4", "3"]), true);
+  assert.equal(c.isAllUsed(["3", "4", "5", "6"]), false);
+  assert.equal(c.isAllUsed(), false);
+});

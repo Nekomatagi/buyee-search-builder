@@ -1,6 +1,6 @@
 import {
   hasJapanese, isUntranslated, buildQuery, buyeeUrl, isFilterToken, conditionsFor, migrateWords, WORDS_REV, lookupWord, rememberWord,
-  addItem, removeItem, seedWords, BUYEE_CONDITIONS, BUYEE_OPTIONS, BUYEE_SORTS, DEFAULT_SORT,
+  addItem, removeItem, seedWords, BUYEE_CONDITIONS, BUYEE_OPTIONS, BUYEE_SELLERS, isAllUsed, toggleUsed, BUYEE_SORTS, DEFAULT_SORT,
   CURRENCIES, DEFAULT_CURRENCY, toJpy, nextTheme, THEMES
 } from "./core.js";
 import { romaji, initRomaji } from "./romaji.js";
@@ -255,7 +255,11 @@ function renderBuyeeChips(b) {
     el.textContent = label;
     return el;
   };
-  $("bConditions").replaceChildren(...BUYEE_CONDITIONS.map((c) => chip("conditions", c.id, c.en, b.conditions.includes(c.id))));
+  $("bConditions").replaceChildren(
+    chip("used", "all", "Used only", isAllUsed(b.conditions)),
+    ...BUYEE_CONDITIONS.map((c) => chip("conditions", c.id, c.en, b.conditions.includes(c.id)))
+  );
+  $("bSeller").replaceChildren(...BUYEE_SELLERS.map((s) => chip("seller", s.id, s.en, b.seller === s.id)));
   $("bOptions").replaceChildren(...BUYEE_OPTIONS.map((o) => chip("options", o.param, o.en, b.options.includes(o.param))));
 }
 
@@ -360,7 +364,7 @@ async function main() {
   });
   // Buyee filters
   const PRICE_IDS = { currentMin: "curMin", currentMax: "curMax", buyoutMin: "buyMin", buyoutMax: "buyMax" };
-  const emptyBuyee = () => ({ conditions: [], options: [], currency: DEFAULT_CURRENCY, sort: DEFAULT_SORT, prices: {} });
+  const emptyBuyee = () => ({ conditions: [], options: [], seller: "", currency: DEFAULT_CURRENCY, sort: DEFAULT_SORT, prices: {} });
   $("sort").replaceChildren(...BUYEE_SORTS.map((x) => new Option(x.en, x.id)));
   $("currency").replaceChildren(...CURRENCIES.map((x) => new Option(`${x.symbol} ${x.code}`, x.code)));
   let buyee = { ...emptyBuyee(), ...(await load("buyeeFilters", {})) };
@@ -380,7 +384,7 @@ async function main() {
   }
   function updateCount() {
     const used = !buyee.conditions.length && conditionsFor($("cond").value).length ? 1 : 0;
-    const n = buyee.conditions.length + used + buyee.options.length + Object.values(buyee.prices).filter((v) => Number(v) > 0).length;
+    const n = buyee.conditions.length + used + buyee.options.length + (buyee.seller ? 1 : 0) + Object.values(buyee.prices).filter((v) => Number(v) > 0).length;
     $("filterCount").textContent = n ? `· ${n} filter${n > 1 ? "s" : ""}` : "";
   }
   async function updateRate() {
@@ -395,15 +399,18 @@ async function main() {
   const persist = () => { save("buyeeFilters", buyee); updateCount(); markBuyee(); };
   $("cond").addEventListener("change", updateCount);
 
-  for (const box of ["bConditions", "bOptions"]) {
+  for (const box of ["bConditions", "bOptions", "bSeller"]) {
     $(box).addEventListener("click", (e) => {
       const c = e.target.closest(".chip");
       if (!c) return;
-      const list = buyee[c.dataset.group];
-      const v = c.dataset.value;
-      buyee[c.dataset.group] = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
-      c.classList.toggle("on");
-      c.setAttribute("aria-pressed", String(c.classList.contains("on")));
+      const { group, value } = c.dataset;
+      if (group === "used") buyee.conditions = toggleUsed(buyee.conditions);
+      else if (group === "seller") buyee.seller = buyee.seller === value ? "" : value; // single choice; tap again to clear
+      else {
+        const list = buyee[group];
+        buyee[group] = list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
+      }
+      renderBuyeeChips(buyee); // keeps "Used only" in sync with the single grades
       persist();
     });
   }
@@ -430,7 +437,7 @@ async function main() {
       flash("Prices skipped: no exchange rate. Use ¥ JPY.");
     }
     const conditions = conditionsFor($("cond").value, buyee.conditions);
-    openUrl(buyeeUrl(q, { conditions, options: buyee.options, prices, sort: buyee.sort }));
+    openUrl(buyeeUrl(q, { conditions, options: buyee.options, prices, sort: buyee.sort, seller: buyee.seller }));
   });
 
   // theme and internet indicator

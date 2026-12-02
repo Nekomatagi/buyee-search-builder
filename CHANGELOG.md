@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.6 — 2026-12-02
+
+Bargain hunting in two taps.
+
+- New **Seller** filter in Buyee filters: *Individual sellers · Auctions* shows only auctions from private sellers (no shops, no flea market). *Individual sellers · Flea market* is there too.
+- New **Used only** chip in Item condition: one tap turns all five used grades on (or off).
+- With the default sort (No. of Bids: High to Low), set it once and every search opens as used, private-seller auctions, most bids first. Buyee filters are remembered.
+
 ## 0.4.5 — 2026-12-02
 
 - License: PolyForm Noncommercial 1.0.0 (free for noncommercial use). Third-party notices added.
