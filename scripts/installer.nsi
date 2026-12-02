@@ -1,5 +1,6 @@
 ; One-file installer for Buyee Search Builder (0.4.8).
-; Built on GitHub (ubuntu) with: makensis -DVERSION=x.y.z -DSRC=release/BuyeeSearch -DOUT=release/BuyeeSearch-Setup-x.y.z.exe scripts/installer.nsi
+; Built on GitHub (ubuntu) with: makensis -DVERSION=x.y.z -DSRC=<abs>/release/BuyeeSearch -DICON=<abs>/scripts/app.ico -DOUT=<abs>/release/BuyeeSearch-Setup-x.y.z.exe scripts/installer.nsi
+; Build-time paths use forward slashes (makensis runs on Linux); install-time paths ($INSTDIR…) are Windows paths.
 ; Installs for this Windows user only (no admin) into %LOCALAPPDATA%\Programs\BuyeeSearch.
 ; The app keeps its saved searches in .storage next to the exe and updates resources.neu there,
 ; so that folder must stay writable (it is). Uninstall keeps .storage.
@@ -17,8 +18,8 @@ RequestExecutionLevel user
 BrandingText "${APPNAME} ${VERSION}"
 
 !include "MUI2.nsh"
-!define MUI_ICON "${__FILEDIR__}\app.ico"
-!define MUI_UNICON "${__FILEDIR__}\app.ico"
+!define MUI_ICON "${ICON}"
+!define MUI_UNICON "${ICON}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\BuyeeSearch.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Run ${APPNAME}"
 !insertmacro MUI_PAGE_WELCOME
@@ -30,8 +31,8 @@ BrandingText "${APPNAME} ${VERSION}"
 
 Section "Install"
   SetOutPath "$INSTDIR"
-  File /r "${SRC}\*.*"
-  File "/oname=app.ico" "${__FILEDIR__}\app.ico"
+  File /r "${SRC}/*.*"
+  File "/oname=app.ico" "${ICON}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\BuyeeSearch.exe" "" "$INSTDIR\app.ico"
