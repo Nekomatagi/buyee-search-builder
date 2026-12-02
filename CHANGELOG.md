@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.9 — 2026-12-02
+
+Faster to search, and presets remember everything.
+
+- **Enter opens Buyee.** In the English box, Enter translates and then opens Buyee, like the orange button. In the Japanese box, Enter opens Buyee. The Enter that finishes Japanese typing does not.
+- **"+ Add current" saves the whole search:** the words, selling condition, format, additional filter and all Buyee filters (item condition, Used only, seller, options, prices, sort, currency). Click the preset and everything comes back. Presets saved before keep working (words only). Hover a preset to see "with filters".
+
 ## 0.4.8 — 2026-12-02
 
 One file to install, and the orange icon.

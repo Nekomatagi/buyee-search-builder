@@ -278,3 +278,25 @@ test("quick update checks skip the Pages cache", () => {
   assert.equal(c.QUICK_CHECK_MS, 60000);
   assert.equal(c.FULL_CHECK_MS, 1800000);
 });
+
+test("0.4.9: a preset keeps the whole search; old words-only presets still work", () => {
+  const search = { cond: "@used", fmt: "", ext: "ジャンク", buyee: { conditions: ["3", "4"], options: ["new"], seller: "individual", currency: "JPY", sort: "end-asc", prices: { currentMax: "5000", buyoutMin: "" } } };
+  let list = c.addPreset([], "lego set", "レゴ まとめ", search);
+  assert.deepEqual(list[0].search, { cond: "@used", fmt: "", ext: "ジャンク", buyee: { conditions: ["3", "4"], options: ["new"], seller: "individual", currency: "JPY", sort: "end-asc", prices: { currentMax: "5000" } } });
+  search.buyee.conditions.push("5"); // later changes on screen do not change the saved preset
+  assert.deepEqual(list[0].search.buyee.conditions, ["3", "4"]);
+  list = c.addPreset(list, "lego set", "レゴ まとめ", { cond: "", fmt: "", ext: "" }); // saving again replaces it
+  assert.equal(list.length, 1);
+  assert.equal(list[0].search.buyee.sort, c.DEFAULT_SORT);
+  assert.equal(c.presetSearch({ en: "walkman", ja: "ウォークマン" }), null); // old preset: words only
+  assert.equal(c.presetSearch(list[0]).buyee.currency, c.DEFAULT_CURRENCY);
+  assert.deepEqual(c.addPreset(list, "x", "  "), list); // no Japanese: nothing saved
+});
+
+test("0.4.9: Enter opens Buyee, but not the Enter that confirms Japanese typing", () => {
+  assert.equal(c.isPlainEnter({ key: "Enter" }), true);
+  assert.equal(c.isPlainEnter({ key: "Enter", isComposing: true }), false);
+  assert.equal(c.isPlainEnter({ key: "Enter", keyCode: 229 }), false);
+  assert.equal(c.isPlainEnter({ key: "Enter", shiftKey: true }), false);
+  assert.equal(c.isPlainEnter({ key: "a" }), false);
+});
