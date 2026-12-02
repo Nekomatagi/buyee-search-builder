@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.8 — 2026-12-02
+
+One file to install, and the orange icon.
+
+- **Installer:** download `BuyeeSearch-Setup-0.4.8.exe` from Releases and double-click it. It installs for you only (no admin) and adds a desktop and Start menu shortcut. Uninstall it from Windows "Apps"; your saved words, presets and filters stay. The zip is still there for a USB stick, and self-update works as before.
+- **Orange icon:** the magnifier's handle is now the app's orange (was green), on the window, the taskbar, the shortcuts and the exe.
+
 ## 0.4.7 — 2026-12-02
 
 Updates reach you right away.

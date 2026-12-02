@@ -12,9 +12,11 @@ Type **"surf fishing reel"**, get **投げ釣り リール** (*nagezuri rīru*),
 
 ## Download
 
-1. Go to [**Releases**](../../releases/latest) and download `BuyeeSearch-win-x64.zip`.
-2. Unzip it anywhere (desktop, USB stick). Keep `BuyeeSearch.exe` and `resources.neu` together.
-3. Double-click `BuyeeSearch.exe`.
+1. Go to [**Releases**](../../releases/latest) and download **`BuyeeSearch-Setup-x.y.z.exe`**.
+2. Double-click it. It installs for you only (no admin) and adds a desktop shortcut.
+3. Open **Buyee Search Builder** from the desktop or the Start menu.
+
+No installer wanted (USB stick)? Download `BuyeeSearch-win-x64.zip` instead, unzip it anywhere, keep `BuyeeSearch.exe` and `resources.neu` together, and double-click `BuyeeSearch.exe`.
 
 The first time, Windows may show *Windows protected your PC*. Click **More info → Run anyway**. This happens because the app isn't code-signed.
 
