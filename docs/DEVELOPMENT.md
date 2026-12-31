@@ -19,10 +19,11 @@ In the browser, everything works except translation (that needs the desktop app'
 curl -sSL -o nl.zip https://github.com/neutralinojs/neutralinojs/releases/download/v6.10.0/neutralinojs-v6.10.0.zip
 unzip -o nl.zip -d bin && rm nl.zip
 
-DEEPL_API_KEY=your-key:fx node scripts/prepare-build.mjs   # writes the key into neutralino.config.json
+node scripts/prepare-build.mjs
 npx neu run
-git checkout neutralino.config.json                          # never commit the key
 ```
+
+Enter a personal test key in the app's Settings to try translation. It is encrypted for the current Windows user.
 
 ## Tests
 
@@ -45,7 +46,7 @@ Releases are automatic. `.github/workflows/release.yml` has three jobs:
 |---|---|---|
 | `test` | every push and pull request | `npm ci`, `npm test`, decides whether to release |
 | `translation` | every push and same-repo pull request | DeepL score report (fails only if DeepL can't be used at all) |
-| `release` | push to `main` when the `package.json` version has no tag yet | builds, checks the DeepL key, publishes the GitHub Release (`vX.Y.Z` + zip) and the GitHub Pages update feed |
+| `release` | push to `main` when the `package.json` version has no tag yet | builds and publishes the GitHub Release (`vX.Y.Z` + zip) and the GitHub Pages update feed; no translation key is passed to the build |
 
 To ship a version:
 
@@ -58,7 +59,7 @@ Pushing to `main` without bumping the version runs the tests only.
 
 ### Repository settings (one-time)
 
-- **Secret** `DEEPL_API_KEY`: Settings → Secrets and variables → Actions.
+- **Secret** `DEEPL_API_KEY`: used only by the separate translation test job; it is never passed to the app build.
 - **Pages** source: Settings → Pages → Build and deployment → **GitHub Actions**.
 - The repository must stay **public** for the free Pages update feed.
 

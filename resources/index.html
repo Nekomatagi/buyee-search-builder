@@ -140,6 +140,20 @@
 
   <p id="ver" class="ver"></p>
 
+  <details class="settings">
+    <summary>Settings</summary>
+    <div class="settings-panel">
+      <label class="lbl" for="deeplKey">DeepL API key</label>
+      <input id="deeplKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="Enter your key">
+      <p id="deeplKeyStatus" class="hint" role="status"></p>
+      <div class="panel-btns">
+        <button id="saveDeepLKey" class="pri" type="button">Save</button>
+        <button id="testDeepLKey" class="link" type="button">Test</button>
+        <button id="removeDeepLKey" class="link" type="button">Remove</button>
+      </div>
+    </div>
+  </details>
+
   <div id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" hidden>
     <div class="dlg-card">
       <h3 id="dlgTitle"></h3>

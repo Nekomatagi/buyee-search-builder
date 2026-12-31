@@ -21,6 +21,7 @@ No installer wanted (USB stick)? Download `BuyeeSearch-win-x64.zip` instead, unz
 The first time, Windows may show *Windows protected your PC*. Click **More info → Run anyway**. This happens because the app isn't code-signed.
 
 **Requirements:** Windows 10 or 11 (64-bit) with Microsoft Edge WebView2, which both include by default, and an internet connection for translation and Buyee.
+To translate, enter your own DeepL API key once under **Settings**. Windows encrypts it for your user; searching, filters, saved words and romaji work without a key.
 
 ## Documentation
 
@@ -44,7 +45,7 @@ The first time, Windows may show *Windows protected your PC*. Click **More info 
 
 ## Status
 
-Personal proof of concept. The DeepL key is built into the released app, so anyone who downloads it can extract the key. See [Architecture → Security](docs/ARCHITECTURE.md#security).
+Personal proof of concept. Each user supplies their own DeepL API key; Windows protects it for the current user. See [Architecture → Security](docs/ARCHITECTURE.md#security).
 
 ## License
 

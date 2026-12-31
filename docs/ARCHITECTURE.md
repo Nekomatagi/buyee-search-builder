@@ -50,7 +50,7 @@ English input
            otherwise           → save to words, show
 ```
 
-**Why curl.exe?** WebView2 enforces CORS, and DeepL's API doesn't allow calls from web pages. The app writes the JSON body to a temp file (so Japanese text never passes through the command line) and runs Windows' built-in `curl.exe` through `Neutralino.os.execCommand`.
+**Why curl.exe?** WebView2 enforces CORS, and DeepL's API doesn't allow calls from web pages. The app writes the JSON body to a temp file (so Japanese text never passes through the command line) and runs Windows' built-in `curl.exe` through PowerShell. The user's key is protected with Windows DPAPI (`CurrentUser`) in app storage, decrypted only for the session, and passed to PowerShell and curl through stdin—not a process argument.
 
 **Custom instructions** live in `DEEPL_INSTRUCTIONS` in `core.js` (DeepL allows up to 10, each up to 300 characters). They're the main lever for translation quality; see [Development → Tuning translations](DEVELOPMENT.md#tuning-translations).
 
@@ -86,6 +86,7 @@ Neutralino storage, kept in `.storage/` next to the exe (portable).
 | Key | Content |
 |---|---|
 | `words` | `{ normalisedEnglish: japanese }`, your saved translations |
+| `deeplKey` | DPAPI-encrypted key text, protected for the current Windows user |
 | `presets` | `[{ en, ja }]` |
 | `filters` | custom additional filters `[{ en, ja }]` |
 | `buyeeFilters` | `{ conditions, options, currency, prices }` |
@@ -124,12 +125,11 @@ Set by `scripts/prepare-build.mjs` in CI and exposed to the page as `NL_*` globa
 | Variable | Source |
 |---|---|
 | `NL_APPVERSION` | `package.json` version |
-| `NL_DEEPL_KEY` | `DEEPL_API_KEY` repository secret |
 | `NL_UPDATE_URL` | GitHub Pages address of this repository |
 | `NL_RELEASES_URL` | GitHub API address of this repository's latest release |
 
 ## Security
 
-- **DeepL key:** built into `resources.neu`, which is a plain archive. Anyone with the release can extract it. This is accepted for a proof of concept. If it's abused, generate a new key in DeepL, update the `DEEPL_API_KEY` secret, and release a new version. A production version should send translations through a small server that holds the key.
-- **Native access** is limited by `nativeAllowList` in `neutralino.config.json` (storage, clipboard, temp files, `os.execCommand` for curl, `os.open` for links, updater file write).
+- **DeepL key:** never included in a build. Users enter their own key in Settings; it is encrypted using Windows DPAPI for the current user before being saved. The plaintext is sent to PowerShell and curl through stdin and is not included in command arguments, logs or surfaced errors. Only the separate translation-test workflow uses the repository's test key.
+- **Native access** is limited by `nativeAllowList` in `neutralino.config.json` (storage, clipboard, temp files, `os.execCommand` for PowerShell/curl, `os.open` for links, updater file write).
 - **Text from outside** (DeepL output, stored data) is always inserted as text, never as HTML.

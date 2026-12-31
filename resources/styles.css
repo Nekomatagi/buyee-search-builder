@@ -119,6 +119,10 @@ button { font: inherit; cursor: pointer; }
 .buyee-btn svg { flex: none; display: block; align-self: center; }
 .buyee-btn small { font-size: 14px; font-weight: 400; color: #ffffff; opacity: .9; }
 .ver { font-size: 11px; color: var(--mute); text-align: center; margin: 18px 0 0; }
+.settings { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--mute); font-size: 13px; }
+.settings summary { cursor: pointer; }
+.settings-panel { padding-top: 10px; }
+.settings-panel .panel-btns { margin-top: 4px; }
 @media (max-width: 420px) {
   .presets { grid-template-columns: minmax(0, 1fr); }
   .prices { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }

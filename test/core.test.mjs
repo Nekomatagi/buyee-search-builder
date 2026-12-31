@@ -113,12 +113,10 @@ test("parseCurlOutput keeps the HTTP status on errors", () => {
   catch (e) { assert.equal(e.status, 400); }
 });
 
-test("curlCommand passes the body by file and quotes safely", () => {
+test("curlCommand keeps the API key out of the process command line", () => {
   const cmd = c.curlCommand({ key: "k:fx", bodyFile: "C:\\Temp\\a b.json" });
-  assert.match(cmd, /^curl\.exe /);
-  assert.match(cmd, /"@C:\\Temp\\a b\.json"/);
-  assert.match(cmd, /"Authorization: DeepL-Auth-Key k:fx"/);
-  assert.match(cmd, /api-free\.deepl\.com/);
+  assert.match(cmd, /^powershell\.exe .* -EncodedCommand /);
+  assert.doesNotMatch(cmd, /k:fx|Authorization: DeepL-Auth-Key/);
 });
 
 test("parseCurlOutput reads success and errors", () => {

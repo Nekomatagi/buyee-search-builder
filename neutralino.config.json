@@ -23,6 +23,7 @@
     "filesystem.remove",
     "storage.getData",
     "storage.setData",
+    "storage.removeData",
     "clipboard.writeText",
     "filesystem.writeBinaryFile",
     "window.setAlwaysOnTop",
@@ -32,7 +33,6 @@
     "window.unminimize"
   ],
   "globalVariables": {
-    "DEEPL_KEY": "",
     "UPDATE_URL": "",
     "RELEASES_URL": ""
   },

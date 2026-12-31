@@ -101,27 +101,14 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Check the DeepL key works
-        env:
-          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
-        run: |
-          if [ -z "$DEEPL_API_KEY" ]; then echo "::error::Add the DEEPL_API_KEY repository secret first."; exit 1; fi
-          case "$DEEPL_API_KEY" in *:fx) HOST=api-free.deepl.com ;; *) HOST=api.deepl.com ;; esac
-          CODE=$(curl -s -o usage.json -w "%{http_code}" -H "Authorization: DeepL-Auth-Key $DEEPL_API_KEY" "https://$HOST/v2/usage")
-          if [ "$CODE" != "200" ]; then echo "::error::DeepL rejected the key (HTTP $CODE)."; exit 1; fi
-          echo "DeepL usage: $(cat usage.json)"; rm usage.json
-          RESULT=$(curl -s -X POST "https://$HOST/v2/translate" -H "Authorization: DeepL-Auth-Key $DEEPL_API_KEY" -H "Content-Type: application/json" -d '{"text":["cassette player"],"target_lang":"JA"}')
-          echo "Sample translation: $RESULT"
-
       - name: Download Neutralino binaries
         run: |
           mkdir -p bin
           curl -sSL -o nl.zip "https://github.com/neutralinojs/neutralinojs/releases/download/v${NEUTRALINO_VERSION}/neutralinojs-v${NEUTRALINO_VERSION}.zip"
           unzip -o -q nl.zip -d bin && rm nl.zip
 
-      - name: Set version, key and update address
+      - name: Set version and update address
         env:
-          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
           APP_VERSION: ${{ needs.test.outputs.version }}
         run: |
           OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')

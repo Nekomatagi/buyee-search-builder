@@ -7,7 +7,8 @@ import { ASEAN, JAPAN, flagSvg, findCountry } from "./flags.js";
 import {
   isDesktop, initPlatform, appVersion, load, save, translateWithDeepL,
   hasDeepLKey, copyText, openUrl, checkForUpdate, installUpdate, setAlwaysOnTop, translateToEnglish,
-  isWindows, currentExePath, getStartupPath, setStartup, bringToFront
+  isWindows, currentExePath, getStartupPath, setStartup, bringToFront,
+  deepLKeyStatus, saveDeepLKey, testDeepLKey, removeDeepLKey
 } from "./platform.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +29,7 @@ async function toJapanese(text) {
   if (hasJapanese(t)) return { ja: t, source: "Typed in Japanese" };
   const cached = lookupWord(state.words, t);
   if (cached) return { ja: cached, source: "Saved word" };
-  if (!hasDeepLKey()) throw new Error(isDesktop ? "This build has no DeepL key." : "Translation works in the desktop app.");
+  if (!hasDeepLKey()) throw new Error(isDesktop ? "Add your DeepL key in Settings." : "Translation works in the desktop app.");
   const ja = await translateWithDeepL(t);
   if (isUntranslated(t, ja)) {
     // Not saved: next time DeepL gets another chance, or you type the Japanese.
@@ -278,6 +279,46 @@ function flash(text) {
 // ---------- start
 async function main() {
   await initPlatform();
+  const keyStatus = $("deeplKeyStatus"), keyInput = $("deeplKey");
+  const keyButtons = ["saveDeepLKey", "testDeepLKey", "removeDeepLKey"].map($);
+  if (!isWindows()) {
+    keyInput.disabled = true;
+    keyButtons.forEach((button) => { button.disabled = true; });
+    keyStatus.textContent = "DeepL keys can be used in the Windows desktop app.";
+  } else {
+    keyStatus.textContent = deepLKeyStatus() || (hasDeepLKey()
+      ? "A key is saved encrypted for this Windows user."
+      : "Add your DeepL key in Settings.");
+    $("saveDeepLKey").addEventListener("click", async () => {
+      try {
+        await saveDeepLKey(keyInput.value);
+        keyInput.value = "";
+        keyStatus.textContent = "Key saved encrypted for this Windows user.";
+      } catch {
+        keyStatus.textContent = "Couldn't save the key securely. Check Windows access and try again.";
+      }
+    });
+    $("testDeepLKey").addEventListener("click", async () => {
+      keyStatus.textContent = "Testing DeepL key…";
+      try {
+        await testDeepLKey(keyInput.value);
+        keyStatus.textContent = "DeepL key works.";
+      } catch (error) {
+        keyStatus.textContent = error.status === 403
+          ? "DeepL rejected the API key."
+          : error.status ? error.message : "Couldn't test the key. Check the internet connection and try again.";
+      }
+    });
+    $("removeDeepLKey").addEventListener("click", async () => {
+      try {
+        await removeDeepLKey();
+        keyInput.value = "";
+        keyStatus.textContent = "DeepL key removed. Add your DeepL key in Settings to translate.";
+      } catch {
+        keyStatus.textContent = "Couldn't remove the saved key. Try again.";
+      }
+    });
+  }
   state.defaults = await (await fetch("data/defaults.json")).json();
   // Drop saved "translations" that are still English, and reset old DeepL
   // answers once when the translation rules change (see migrateWords).
