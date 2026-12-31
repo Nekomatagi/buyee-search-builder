@@ -1,14 +1,14 @@
 import {
   hasJapanese, isUntranslated, buildQuery, buyeeUrl, isFilterToken, conditionsFor, migrateWords, WORDS_REV, lookupWord, rememberWord,
   addItem, removeItem, seedWords, BUYEE_CONDITIONS, BUYEE_OPTIONS, BUYEE_SELLERS, isAllUsed, toggleUsed, BUYEE_SORTS, DEFAULT_SORT,
-  CURRENCIES, DEFAULT_CURRENCY, toJpy, nextTheme, THEMES, QUICK_CHECK_MS, FULL_CHECK_MS
-} from "./core.js";
+  CURRENCIES, DEFAULT_CURRENCY, toJpy, nextTheme, THEMES, QUICK_CHECK_MS, FULL_CHECK_MS, addPreset, presetSearch, isPlainEnter } from "./core.js";
 import { romaji, initRomaji } from "./romaji.js";
 import { ASEAN, JAPAN, flagSvg, findCountry } from "./flags.js";
 import {
   isDesktop, initPlatform, appVersion, load, save, translateWithDeepL,
   hasDeepLKey, copyText, openUrl, checkForUpdate, installUpdate, setAlwaysOnTop, translateToEnglish,
-  isWindows, currentExePath, getStartupPath, setStartup, bringToFront
+  isWindows, currentExePath, getStartupPath, setStartup, bringToFront,
+  deepLKeyStatus, saveDeepLKey, testDeepLKey, removeDeepLKey
 } from "./platform.js";
 
 const $ = (id) => document.getElementById(id);
@@ -29,7 +29,7 @@ async function toJapanese(text) {
   if (hasJapanese(t)) return { ja: t, source: "Typed in Japanese" };
   const cached = lookupWord(state.words, t);
   if (cached) return { ja: cached, source: "Saved word" };
-  if (!hasDeepLKey()) throw new Error(isDesktop ? "This build has no DeepL key." : "Translation works in the desktop app.");
+  if (!hasDeepLKey()) throw new Error(isDesktop ? "Add your DeepL key in Settings." : "Translation works in the desktop app.");
   const ja = await translateWithDeepL(t);
   if (isUntranslated(t, ja)) {
     // Not saved: next time DeepL gets another chance, or you type the Japanese.
@@ -41,7 +41,7 @@ async function toJapanese(text) {
 }
 
 // One live translator per English box: debounced, and late answers are ignored.
-function liveTranslator({ input, output, srcEl, romajiEl, onChange }) {
+function liveTranslator({ input, output, srcEl, romajiEl, onChange, onEnter }) {
   let timer = null, seq = 0;
   async function run() {
     const mine = ++seq;
@@ -70,7 +70,14 @@ function liveTranslator({ input, output, srcEl, romajiEl, onChange }) {
     romajiEl.textContent = r;
   }
   input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, DEBOUNCE_MS); });
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(timer); run(); } });
+  // Enter: translate now, then (0.4.9) do what the orange button does, if the caller asks for it.
+  input.addEventListener("keydown", async (e) => {
+    if (!isPlainEnter(e)) return;
+    e.preventDefault();
+    clearTimeout(timer);
+    await run();
+    if (onEnter) onEnter();
+  });
   // Editing the Japanese by hand teaches the cache for next time.
   output.addEventListener("input", () => { output.classList.add("edited"); srcEl.className = "src"; srcEl.textContent = "Edited"; onChange(); showRomaji(); });
   output.addEventListener("change", () => {
@@ -103,7 +110,7 @@ function renderPresets() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "chip" + ($("ja").value.trim() === p.ja ? " on" : "");
-    b.title = p.ja;
+    b.title = p.ja + (p.search ? " · with filters" : "");
     b.dataset.ja = p.ja;
     b.dataset.en = p.en;
     b.append(p.en);
@@ -272,6 +279,46 @@ function flash(text) {
 // ---------- start
 async function main() {
   await initPlatform();
+  const keyStatus = $("deeplKeyStatus"), keyInput = $("deeplKey");
+  const keyButtons = ["saveDeepLKey", "testDeepLKey", "removeDeepLKey"].map($);
+  if (!isWindows()) {
+    keyInput.disabled = true;
+    keyButtons.forEach((button) => { button.disabled = true; });
+    keyStatus.textContent = "DeepL keys can be used in the Windows desktop app.";
+  } else {
+    keyStatus.textContent = deepLKeyStatus() || (hasDeepLKey()
+      ? "A key is saved encrypted for this Windows user."
+      : "Add your DeepL key in Settings.");
+    $("saveDeepLKey").addEventListener("click", async () => {
+      try {
+        await saveDeepLKey(keyInput.value);
+        keyInput.value = "";
+        keyStatus.textContent = "Key saved encrypted for this Windows user.";
+      } catch {
+        keyStatus.textContent = "Couldn't save the key securely. Check Windows access and try again.";
+      }
+    });
+    $("testDeepLKey").addEventListener("click", async () => {
+      keyStatus.textContent = "Testing DeepL key…";
+      try {
+        await testDeepLKey(keyInput.value);
+        keyStatus.textContent = "DeepL key works.";
+      } catch (error) {
+        keyStatus.textContent = error.status === 403
+          ? "DeepL rejected the API key."
+          : error.status ? error.message : "Couldn't test the key. Check the internet connection and try again.";
+      }
+    });
+    $("removeDeepLKey").addEventListener("click", async () => {
+      try {
+        await removeDeepLKey();
+        keyInput.value = "";
+        keyStatus.textContent = "DeepL key removed. Add your DeepL key in Settings to translate.";
+      } catch {
+        keyStatus.textContent = "Couldn't remove the saved key. Try again.";
+      }
+    });
+  }
   state.defaults = await (await fetch("data/defaults.json")).json();
   // Drop saved "translations" that are still English, and reset old DeepL
   // answers once when the translation rules change (see migrateWords).
@@ -301,8 +348,10 @@ async function main() {
   }
 
   const product = liveTranslator({
-    input: $("en"), output: $("ja"), srcEl: $("src"), romajiEl: $("jaRomaji"), onChange: renderQuery
+    input: $("en"), output: $("ja"), srcEl: $("src"), romajiEl: $("jaRomaji"), onChange: renderQuery,
+    onEnter: () => { if ($("ja").value.trim()) $("open").click(); } // 0.4.9: Enter opens Buyee
   });
+  $("ja").addEventListener("keydown", (e) => { if (isPlainEnter(e)) { e.preventDefault(); $("open").click(); } });
   const filter = liveTranslator({
     input: $("fEn"), output: $("fJa"), srcEl: $("fSrc"), romajiEl: $("fRomaji"),
     onChange: () => ($("saveFilter").disabled = !$("fJa").value.trim())
@@ -324,16 +373,27 @@ async function main() {
     $("ja").classList.remove("edited");
     $("src").className = "src";
     $("src").textContent = "Preset";
+    // 0.4.9: a preset saved with its filters brings the whole search back.
+    const s = presetSearch(state.presets.find((p) => p.ja === chip.dataset.ja));
+    if (s) {
+      if (s.ext && ![...$("ext").options].some((o) => o.value === s.ext)) renderFilters(s.ext);
+      for (const id of ["cond", "fmt", "ext"]) if ([...$(id).options].some((o) => o.value === s[id])) $(id).value = s[id];
+      buyee = { ...emptyBuyee(), ...s.buyee };
+      persist();
+      showBuyee();
+      updateRate();
+    }
     await product.showRomaji();
     renderQuery();
   });
   $("addPreset").addEventListener("click", async () => {
     const ja = $("ja").value.trim();
     if (!ja) return flash("Type a product first.");
-    state.presets = addItem(state.presets, $("en").value, ja);
+    // 0.4.9: the whole search, not just the words.
+    state.presets = addPreset(state.presets, $("en").value, ja, { cond: $("cond").value, fmt: $("fmt").value, ext: $("ext").value, buyee });
     await save("presets", state.presets);
     renderPresets();
-    flash("Preset saved.");
+    flash("Preset saved with all filters.");
   });
   $("editPresets").addEventListener("click", () => { state.editing = !state.editing; renderPresets(); });
 

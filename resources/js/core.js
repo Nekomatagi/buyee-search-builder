@@ -259,18 +259,29 @@ export function migrateWords(saved, rev) {
   return out;
 }
 
-// Command line for Windows' built-in curl.exe. The body goes in a UTF-8 file so
-// Japanese text and quotes never pass through the shell.
-export function curlCommand({ key, bodyFile, windows = true }) {
-  const q = (s) => '"' + String(s).replace(/"/g, '\\"') + '"';
-  return [
-    windows ? "curl.exe" : "curl", "-s", "-S", "--max-time", "20",
-    "-X", "POST", q(deeplEndpoint(key)),
-    "-H", q("Authorization: DeepL-Auth-Key " + String(key).trim()),
-    "-H", q("Content-Type: application/json"),
-    "-w", q("\\n%{http_code}"),
-    "--data-binary", q("@" + bodyFile)
-  ].join(" ");
+// The API key is read from stdin by PowerShell and piped to curl's stdin;
+// neither the key nor the authorization header appears in a process argument.
+export function curlCommand({ key, bodyFile }) {
+  const psQuote = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+  const endpoint = psQuote(deeplEndpoint(key));
+  const body = psQuote("@" + bodyFile);
+  const script = [
+    "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)",
+    "$ErrorActionPreference = 'Stop'",
+    "$key = [Console]::In.ReadToEnd().Trim()",
+    "$header = \"Authorization: DeepL-Auth-Key $key\"",
+    `$header | & curl.exe -s -S --max-time 20 -X POST ${endpoint} -H '@-' -H 'Content-Type: application/json' -w \"\\n%{http_code}\" --data-binary ${body}`,
+    "exit $LASTEXITCODE"
+  ].join("; ");
+  const bytes = new Uint8Array(script.length * 2);
+  for (let i = 0; i < script.length; i++) {
+    const code = script.charCodeAt(i);
+    bytes[i * 2] = code & 255;
+    bytes[i * 2 + 1] = code >> 8;
+  }
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand ${btoa(binary)}`;
 }
 
 // curl prints the body, then a newline and the HTTP status (from -w).
@@ -376,6 +387,40 @@ export function addItem(list, en, ja) {
   const label = e || j;
   const rest = list.filter((x) => x.ja !== j);
   return [...rest, { en: label, ja: j }];
+}
+
+// A preset keeps the whole search (0.4.9): the words, the three dropdowns and the Buyee filters.
+// Presets saved before 0.4.9 have words only and still work.
+export function addPreset(list, en, ja, search) {
+  const e = String(en || "").trim(), j = String(ja || "").trim();
+  if (!j) return list;
+  const rest = list.filter((x) => x.ja !== j);
+  const item = { en: e || j, ja: j };
+  if (search) item.search = cleanSearch(search);
+  return [...rest, item];
+}
+
+export function cleanSearch(s = {}) {
+  const b = s.buyee || {};
+  const prices = {};
+  for (const [k, v] of Object.entries(b.prices || {})) if (Number(v) > 0) prices[k] = String(v);
+  return {
+    cond: String(s.cond || ""), fmt: String(s.fmt || ""), ext: String(s.ext || ""),
+    buyee: {
+      conditions: [...(b.conditions || [])], options: [...(b.options || [])], seller: String(b.seller || ""),
+      currency: b.currency || DEFAULT_CURRENCY, sort: b.sort || DEFAULT_SORT, prices
+    }
+  };
+}
+
+// The search to bring back when a preset chip is clicked, or null for a words-only preset.
+export function presetSearch(p) {
+  return p && p.search ? cleanSearch(p.search) : null;
+}
+
+// Enter that only confirms Japanese typing (IME) must not open Buyee.
+export function isPlainEnter(e) {
+  return e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
 }
 
 export function removeItem(list, ja) {

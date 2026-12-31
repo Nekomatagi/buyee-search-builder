@@ -77,6 +77,10 @@ The orange button, always visible at the bottom of the window, opens the search 
 
 Presets, custom filters, saved words, Buyee filters and theme are stored in the **`.storage`** folder next to `BuyeeSearch.exe`. Copy the whole folder to move everything to another PC or a USB stick.
 
+## Settings: DeepL key
+
+To translate English, open **Settings**, enter your own DeepL API key and click **Save**. Windows encrypts the key for your current user before saving it. Click **Test** to check a key without saving it, or **Remove** to delete the saved key. A key is not included with the app. Without one, typed Japanese, presets, search filters, romaji and the rest of the app continue to work; English translation shows **Add your DeepL key in Settings**.
+
 ## Updates
 
 - The app checks for a new version when it starts and every 30 minutes.
@@ -93,7 +97,7 @@ Whatever you were searching for (English, Japanese, condition, format and filter
 |---|---|
 | *Windows protected your PC* | Click **More info → Run anyway**. Only the first time. |
 | Globe dot is red | Check your internet connection. Typed Japanese, presets and Copy still work offline. |
-| "DeepL rejected the API key" | The key in this build was changed or removed. A new release with the current key fixes it. |
+| "DeepL rejected the API key" | Check the key in Settings; click **Test** or enter a valid DeepL API key and save it. |
 | "Your DeepL monthly character allowance is used up" | Wait for the monthly reset, or upgrade the DeepL plan. Saved words keep working. |
 | A translation is wrong | Fix the Japanese box by hand; the app remembers your version. |
 | Romaji says "unavailable" | `resources.neu` is missing or damaged. Unzip the release again. |
