@@ -266,6 +266,7 @@ export function curlCommand({ key, bodyFile }) {
   const endpoint = psQuote(deeplEndpoint(key));
   const body = psQuote("@" + bodyFile);
   const script = [
+    "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)",
     "$ErrorActionPreference = 'Stop'",
     "$key = [Console]::In.ReadToEnd().Trim()",
     "$header = \"Authorization: DeepL-Auth-Key $key\"",
